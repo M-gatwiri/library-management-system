@@ -1,6 +1,14 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
 export const AUTH_TOKEN_KEY = 'token';
 
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 export function readAuthToken() {
   try { return localStorage.getItem(AUTH_TOKEN_KEY); } catch { return null; }
 }
@@ -50,7 +58,7 @@ export async function apiFetch(path, { signal, method = 'GET', body, token } = {
       const body = await response.json();
       if (body.message) message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
     } catch { /* Keep the HTTP status message when the response is not JSON. */ }
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
   return response.json();
 }

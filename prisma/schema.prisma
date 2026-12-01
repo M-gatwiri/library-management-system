@@ -7,6 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BORROWED
+  RETURNED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
@@ -14,6 +28,8 @@ model User {
   name         String?
   role         String   @default("MEMBER")
   createdAt    DateTime @default(now())
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
 }
 
 model Genre {
@@ -33,4 +49,58 @@ model Book {
   genre       Genre    @relation(fields: [genreId], references: [id], onDelete: Restrict)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  borrowRequestItems BorrowRequestItem[]
+}
+
+model BorrowRequest {
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  status     BorrowStatus     @default(PENDING)
+  createdAt  DateTime         @default(now())
+  dueDate    DateTime
+  returnDate DateTime?
+  fineAmount Float            @default(0)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items      BorrowRequestItem[]
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([dueDate])
+}
+
+model BorrowRequestItem {
+  borrowRequestId Int
+  bookId          Int
+  borrowRequest   BorrowRequest @relation(fields: [borrowRequestId], references: [id], onDelete: Cascade)
+  book            Book          @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@id([borrowRequestId, bookId])
+  @@index([bookId, borrowRequestId])
+}
+
+model Space {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  capacity    Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  bookings    Booking[]
+}
+
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  spaceId   Int
+  date      DateTime
+  startTime DateTime
+  endTime   DateTime
+  status    BookingStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+
+  @@index([spaceId, date, status])
+  @@index([userId, date])
 }

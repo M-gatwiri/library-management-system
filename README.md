@@ -14,6 +14,8 @@ librarians.
 - Protect book write routes with librarian role authorization
 - Validate request bodies and query parameters
 - View the authenticated user's profile
+- Submit and manage borrow requests with inventory checks and overdue fines
+- List library spaces and make conflict-checked bookings
 - Importable Postman collection at [`docs/postman_collection.json`](docs/postman_collection.json)
 
 ## Requirements
@@ -46,11 +48,11 @@ librarians.
    PORT=3000
    ```
 
-4. Generate the Prisma client and create/update the database schema:
+4. Generate the Prisma client and apply the checked-in migrations:
 
    ```sh
    npm run db:generate
-   npm run db:push
+   npx prisma migrate deploy
    ```
 
 5. Start the development server:
@@ -81,6 +83,36 @@ All endpoints are relative to the server URL. Request bodies use JSON.
 | `POST` | `/books` | Librarian | Create a book |
 | `PATCH` | `/books/:id` | Librarian | Update a book |
 | `DELETE` | `/books/:id` | Librarian | Delete a book |
+| `POST` | `/borrow-requests` | Member | Request one or more books with `{ "bookIds": [1, 2] }` |
+| `GET` | `/borrow-requests` | Librarian | List requests with pagination and optional status filter |
+| `PATCH` | `/borrow-requests/:id/status` | Librarian | Approve, reject, mark borrowed, or return a request |
+| `GET` | `/spaces` | Public | List spaces available for booking |
+| `POST` | `/spaces` | Librarian | Create a space (`name`, optional `description`, `capacity`) |
+| `POST` | `/bookings` | Authenticated | Request a space for a date and start/end times |
+| `GET` | `/bookings` | Librarian | List bookings with pagination and filters |
+| `PATCH` | `/bookings/:id/status` | Librarian | Confirm or cancel a booking |
+
+### Borrow requests and fines
+
+Members submit a request containing unique book IDs. A request starts as
+`PENDING`; librarians may approve/reject it, mark an approved request as
+`BORROWED`, and mark a borrowed request `RETURNED`. Approval checks the number
+of approved and borrowed copies against each book's `totalCopies` inside a
+serializable transaction. Returning a request records the return date and
+calculates a non-negative fine using UTC calendar days after its due date.
+New loans are due 14 days after submission. Set
+`BORROW_FINE_RATE_PER_DAY` in `.env` to change the fine rate (defaults to 50).
+
+### Space bookings
+
+Create spaces as a librarian, then authenticated users can submit bookings
+with `spaceId`, `date` (`YYYY-MM-DD`), `startTime`, and `endTime` (`HH:mm`).
+Bookings begin as `PENDING`. The API rejects past or invalid ranges and checks
+for overlapping non-cancelled bookings within a serializable transaction.
+Date and time values are stored as UTC-encoded calendar fields to preserve the
+submitted local wall-clock values; the API does not convert between timezones.
+If simultaneous requests contend for SQLite's write lock, the losing request
+receives `409 Conflict` and can be retried with another slot.
 
 ### Authentication
 
@@ -155,7 +187,7 @@ require a librarian token.
 | `npm test` | Run unit tests |
 | `npm run test:e2e` | Run end-to-end tests |
 | `npm run db:generate` | Generate the Prisma client |
-| `npm run db:push` | Apply the Prisma schema to the database |
+| `npx prisma migrate deploy` | Apply checked-in migrations without resetting data |
 
 ## Configuration
 
@@ -164,5 +196,6 @@ require a librarian token.
 | `DATABASE_URL` | Yes | Prisma database connection URL |
 | `JWT_SECRET` | Yes | Secret used to sign and verify JWTs |
 | `PORT` | No | HTTP port (defaults to `3000`) |
+| `BORROW_FINE_RATE_PER_DAY` | No | Fine amount per overdue UTC calendar day (defaults to `50`) |
 | `OBSERVE_APP_KEY` | No | NestJS Observe application key |
 | `OBSERVE_APP_SECRET` | No | NestJS Observe application secret |
