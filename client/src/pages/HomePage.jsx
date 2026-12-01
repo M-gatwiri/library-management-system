@@ -1,8 +1,8 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import BookGrid from '../components/BookGrid.jsx';
 import SearchBar from '../components/SearchBar.jsx';
+import Navbar from '../components/Navbar.jsx';
 import { apiFetch } from '../services/api.js';
 
 export default function HomePage() {
@@ -26,7 +26,7 @@ export default function HomePage() {
 
   return (
     <div className="site-shell">
-      <header className="site-header"><Link className="brand" to="/" aria-label="Stacks home"><span className="brand-icon">S</span><span>stacks<span className="brand-period">.</span></span></Link><span className="header-note">YOUR NEIGHBORHOOD LIBRARY</span><a className="header-link" href="#catalog">Explore collection <span aria-hidden="true">↘</span></a></header>
+      <Navbar />
       <main>
         <section className="hero">
           <div className="hero-copy"><p className="eyebrow"><span className="eyebrow-dot" /> A LITTLE SPACE FOR BIG IDEAS</p><h1>Find a book.<br /><em>Find your place.</em></h1><p className="hero-subtitle">Good stories have a way of finding us. Start browsing and see where yours takes you.</p><div className="hero-detail"><span className="detail-rule" /><small>THE LIBRARY CATALOG</small></div></div>
@@ -39,7 +39,7 @@ export default function HomePage() {
           <BookGrid search={search} genreId={genreId} />
         </section>
       </main>
-      <footer className="site-footer"><Link className="brand brand-small" to="/"><span className="brand-icon">S</span><span>stacks<span className="brand-period">.</span></span></Link><span>Made for curious minds.</span><span>THE LIBRARY CATALOG · 2026</span></footer>
+      <footer className="site-footer"><span>Made for curious minds.</span><span>THE LIBRARY CATALOG · 2026</span></footer>
     </div>
   );
 }
